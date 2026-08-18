@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Mobile Friendly SaaS Dashboard</title>
+    <!-- Google Fonts & FontAwesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --bg-main: #f3e8ee;
+            --bg-card: #ffffff;
+            --bg-sidebar: #fbf5f8;
+            --text-primary: #2d2638;
+            --text-muted: #8e859b;
+            --accent-pink: #ff6584;
+            --accent-gradient: linear-gradient(135deg, #ff758c 0%, #ff7eb3 100%);
+            --accent-soft: #ffeef2;
+            --border-color: #f0e6eb;
+            --shadow: 0 10px 30px rgba(230, 180, 200, 0.2);
+            --card-radius: 20px;
+        }
+
+        [data-theme="dark"] {
+            --bg-main: #13141f;
+            --bg-card: #1c1d2d;
+            --bg-sidebar: #171825;
+            --text-primary: #ffffff;
+            --text-muted: #7c7d93;
+            --accent-pink: #ff6584;
+            --accent-soft: #2a1f2d;
+            --border-color: #27283a;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 1400px;
+            height: 90vh;
+            background-color: var(--bg-card);
+            border-radius: 30px;
+            display: grid;
+            grid-template-columns: 240px 1fr 320px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background-color: var(--bg-sidebar);
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border-right: 1px solid var(--border-color);
+            z-index: 99;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 22px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--accent-gradient);
+            color: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(255, 117, 140, 0.4);
+        }
+
+        .btn-create {
+            background: var(--accent-gradient);
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 25px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(255, 117, 140, 0.3);
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .nav-item {
+            cursor: pointer;
+            padding: 12px 14px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .nav-item.active, .nav-item:hover {
+            background: var(--accent-soft);
+            color: var(--accent-pink);
+            font-weight: 600;
+        }
+
+        /* Main View Container */
+        .main-content {
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            font-size: 22px;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        .search-box {
+            background-color: var(--bg-sidebar);
+            padding: 10px 18px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 280px;
+            border: 1px solid var(--border-color);
+        }
+
+        .search-box input {
+            border: none;
+            background: transparent;
+            outline: none;
+            color: var(--text-primary);
+            width: 100%;
+        }
+
+        /* Section View Visibility */
+        .section-view {
+            display: none;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .section-view.active {
+            display: flex;
+        }
+
+        /* Cards & Components */
+        .banner-card {
+            background: var(--accent-soft);
+            padding: 25px;
+            border-radius: var(--card-radius);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 18px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: var(--accent-soft);
+            color: var(--accent-pink);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .charts-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .chart-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: var(--card-radius);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .chart-card h4 {
+            width: 100%;
+            text-align: left;
+        }
+
+        .task-list-section {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 20px;
+            border-radius: var(--card-radius);
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .task-item:last-child { border-bottom: none; }
+
+        .task-checkbox {
+            margin-right: 12px;
+            accent-color: var(--accent-pink);
+            cursor: pointer;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        /* Tracking Timer Card */
+        .timer-card {
+            background: var(--accent-soft);
+            padding: 30px;
+            border-radius: var(--card-radius);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .timer-display {
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--accent-pink);
+            letter-spacing: 2px;
+        }
+
+        .timer-controls button {
+            background: var(--accent-gradient);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        /* Settings Form */
+        .settings-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 25px;
+            border-radius: var(--card-radius);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group input {
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-sidebar);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        /* Right Panel */
+        .right-sidebar {
+            background-color: var(--bg-sidebar);
+            padding: 30px 20px;
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .profile-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .theme-toggle-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 15px;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            padding: 30px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .modal-content input {
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-sidebar);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        /* Media Queries for Responsiveness */
+        @media (max-width: 1100px) {
+            .app-container {
+                grid-template-columns: 200px 1fr;
+            }
+            .right-sidebar { display: none; }
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            
+            .app-container {
+                grid-template-columns: 1fr;
+                height: 95vh;
+                border-radius: 20px;
+            }
+
+            .mobile-menu-btn { display: block; }
+
+            .sidebar {
+                position: absolute;
+                top: 0;
+                left: -100%;
+                width: 260px;
+                height: 100%;
+                transition: left 0.3s ease;
+            }
+
+            .sidebar.active {
+                left: 0;
+                box-shadow: 10px 0 30px rgba(0,0,0,0.2);
+            }
+
+            .search-box { width: 100%; max-width: 200px; }
+
+            .stats-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .charts-row {
+                grid-template-columns: 1fr;
+            }
+
+            .main-content { padding: 20px 15px; }
+        }
+
+        @media (max-width: 480px) {
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+            .top-bar {
+                flex-wrap: wrap;
+            }
+            .search-box {
+                width: 100%;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div>
+                <div class="logo">
+                    <div class="logo-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <span>TaskFlow</span>
+                </div>
+
+                <button class="btn-create" onclick="openModal()">
+                    <span>New Task</span>
+                    <i class="fa-solid fa-plus"></i>
+                </button>
+
+                <ul class="nav-menu">
+                    <li class="nav-item active" onclick="switchSection('dashboard', this)">
+                        <i class="fa-solid fa-border-all"></i><span>Dashboard</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('analytics', this)">
+                        <i class="fa-solid fa-chart-line"></i><span>Analytics</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('task-list', this)">
+                        <i class="fa-solid fa-list-check"></i><span>Task List</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('tracking', this)">
+                        <i class="fa-regular fa-clock"></i><span>Tracking</span>
+                    </li>
+                    <li class="nav-item" onclick="switchSection('settings', this)">
+                        <i class="fa-solid fa-gear"></i><span>Settings</span>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Main Content Section Container -->
+        <main class="main-content">
+            <div class="top-bar">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="mobile-menu-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+                    <h2 id="sectionTitle">Dashboard</h2>
+                </div>
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass" style="color: var(--text-muted);"></i>
+                    <input type="text" id="searchInput" placeholder="Search tasks..." onkeyup="filterTasks()">
+                </div>
+            </div>
+
+            <!-- 1. DASHBOARD VIEW -->
+            <div id="dashboardView" class="section-view active">
+                <div class="banner-card">
+                    <div>
+                        <small style="color: var(--text-muted);">Welcome Back</small>
+                        <h3>Check your daily tasks & schedules</h3>
+                    </div>
+                    <i class="fa-solid fa-chart-pie" style="font-size: 40px; color: var(--accent-pink);"></i>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fa-solid fa-diagram-project"></i></div>
+                        <div><h3>23</h3><small style="color: var(--text-muted);">Projects</small></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fa-solid fa-list-check"></i></div>
+                        <div><h3 class="totalTasksCount">0</h3><small style="color: var(--text-muted);">Total Tasks</small></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fa-solid fa-star"></i></div>
+                        <div><h3>165</h3><small style="color: var(--text-muted);">Reviews</small></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fa-solid fa-check-double"></i></div>
+                        <div><h3 class="completedTasksCount">0</h3><small style="color: var(--text-muted);">Completed</small></div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Charts -->
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h4 style="margin-bottom: 15px;">Weekly Activity</h4>
+                        <canvas id="activityChart" height="120"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h4 style="margin-bottom: 15px;">Task Progress</h4>
+                        <canvas id="progressChart" height="180"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. ANALYTICS VIEW -->
+            <div id="analyticsView" class="section-view">
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <h4 style="margin-bottom: 15px;">Monthly Performance</h4>
+                        <canvas id="monthlyChart" height="120"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h4 style="margin-bottom: 15px;">Completion Rate</h4>
+                        <canvas id="completionDonutChart" height="180"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. TASK LIST VIEW -->
+            <div id="task-listView" class="section-view">
+                <div class="task-list-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h4>Manage Tasks</h4>
+                        <button class="btn-create" style="margin: 0;" onclick="openModal()">+ Add Task</button>
+                    </div>
+                    <div id="mainTaskList"></div>
+                </div>
+            </div>
+
+            <!-- 4. TRACKING VIEW -->
+            <div id="trackingView" class="section-view">
+                <div class="timer-card">
+                    <h4>Time Tracker</h4>
+                    <p style="color: var(--text-muted);">Track time spent on active tasks</p>
+                    <div class="timer-display" id="timerDisplay">00:00:00</div>
+                    <div class="timer-controls">
+                        <button onclick="startTimer()"><i class="fa-solid fa-play"></i> Start</button>
+                        <button onclick="pauseTimer()"><i class="fa-solid fa-pause"></i> Pause</button>
+                        <button onclick="resetTimer()"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. SETTINGS VIEW -->
+            <div id="settingsView" class="section-view">
+                <div class="settings-card">
+                    <h4>Profile Settings</h4>
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" value="Mariya">
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" value="mariya@taskflow.com">
+                    </div>
+                    <button class="btn-create" style="width: fit-content;">Save Changes</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Panel -->
+        <aside class="right-sidebar">
+            <div class="user-profile">
+                <div class="profile-info">
+                    <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&q=80" alt="Avatar" class="avatar">
+                    <div>
+                        <h4 style="font-size: 14px;">Mariya</h4>
+                        <small style="color: var(--text-muted);">Admin</small>
+                    </div>
+                </div>
+                <button class="theme-toggle-btn" id="themeToggleBtn">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Create Task Modal -->
+    <div class="modal" id="taskModal">
+        <div class="modal-content">
+            <h3>Add New Task</h3>
+            <input type="text" id="taskInput" placeholder="Enter task title...">
+            <button class="btn-create" onclick="addNewTask()">Save Task</button>
+            <button style="background:transparent; border:none; color:var(--text-muted); cursor:pointer;" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // Global State & Data
+        let tasks = [
+            { id: 1, title: "Sprint Daily Meeting", completed: false },
+            { id: 2, title: "Client UI Feedback Review", completed: true },
+            { id: 3, title: "Design System Updates", completed: false }
+        ];
+
+        let progressChartInstance = null;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+
+        // Mobile Sidebar Toggle
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // Section Switcher
+        function switchSection(sectionId, element) {
+            document.querySelectorAll('.section-view').forEach(view => view.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            document.getElementById(`${sectionId}View`).classList.add('active');
+            element.classList.add('active');
+            
+            const titleMap = {
+                'dashboard': 'Dashboard',
+                'analytics': 'Analytics Overview',
+                'task-list': 'Task List',
+                'tracking': 'Time Tracker',
+                'settings': 'Account Settings'
+            };
+            document.getElementById('sectionTitle').innerText = titleMap[sectionId];
+            
+            // Close mobile sidebar after section selection
+            document.getElementById('sidebar').classList.remove('active');
+        }
+
+        // Theme Switcher
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        themeToggleBtn.addEventListener('click', () => {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+                document.documentElement.removeAttribute('data-theme');
+                themeToggleBtn.innerHTML = '<i class="fa-solid fa-moon"></i>';
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                themeToggleBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
+            }
+        });
+
+        // Task Functions
+        function renderTasks(filteredTasks = tasks) {
+            const taskContainer = document.getElementById('mainTaskList');
+            taskContainer.innerHTML = '';
+            
+            filteredTasks.forEach(task => {
+                const item = document.createElement('div');
+                item.className = 'task-item';
+                item.innerHTML = `
+                    <div>
+                        <input type="checkbox" class="task-checkbox" ${task.completed ? 'checked' : ''} onchange="toggleTask(${task.id})">
+                        <span class="${task.completed ? 'completed' : ''}">${task.title}</span>
+                    </div>
+                    <i class="fa-solid fa-trash" style="color: var(--text-muted); cursor:pointer;" onclick="deleteTask(${task.id})"></i>
+                `;
+                taskContainer.appendChild(item);
+            });
+
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+
+            document.querySelectorAll('.totalTasksCount').forEach(el => el.innerText = total);
+            document.querySelectorAll('.completedTasksCount').forEach(el => el.innerText = completed);
+
+            if (progressChartInstance) {
+                const pending = total - completed;
+                progressChartInstance.data.datasets[0].data = [completed, pending];
+                progressChartInstance.update();
+            }
+        }
+
+        function toggleTask(id) {
+            tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            renderTasks();
+        }
+
+        function openModal() { document.getElementById('taskModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('taskModal').style.display = 'none'; }
+
+        function addNewTask() {
+            const input = document.getElementById('taskInput');
+            if (input.value.trim()) {
+                tasks.push({ id: Date.now(), title: input.value, completed: false });
+                input.value = '';
+                closeModal();
+                renderTasks();
+            }
+        }
+
+        function filterTasks() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = tasks.filter(t => t.title.toLowerCase().includes(query));
+            renderTasks(filtered);
+        }
+
+        // Timer Functions
+        function updateTimerDisplay() {
+            const hrs = String(Math.floor(secondsElapsed / 3600)).padStart(2, '0');
+            const mins = String(Math.floor((secondsElapsed % 3600) / 60)).padStart(2, '0');
+            const secs = String(secondsElapsed % 60).padStart(2, '0');
+            document.getElementById('timerDisplay').innerText = `${hrs}:${mins}:${secs}`;
+        }
+
+        function startTimer() {
+            if (!timerInterval) {
+                timerInterval = setInterval(() => {
+                    secondsElapsed++;
+                    updateTimerDisplay();
+                }, 1000);
+            }
+        }
+
+        function pauseTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            secondsElapsed = 0;
+            updateTimerDisplay();
+        }
+
+        // Charts Initialization
+        window.onload = () => {
+            const ctx1 = document.getElementById('activityChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{ label: 'Activity', data: [12, 19, 8, 15, 22, 10, 17], borderColor: '#ff758c', tension: 0.4 }]
+                },
+                options: { responsive: true, plugins: { legend: { display: false } } }
+            });
+
+            const ctxProgress = document.getElementById('progressChart').getContext('2d');
+            progressChartInstance = new Chart(ctxProgress, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Completed', 'Pending'],
+                    datasets: [{
+                        data: [1, 2],
+                        backgroundColor: ['#ff758c', '#ffeef2']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { display: true, position: 'bottom' } } }
+            });
+
+            const ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+            new Chart(ctxMonthly, {
+                type: 'bar',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{ label: 'Tasks Completed', data: [65, 59, 80, 81, 56, 95], backgroundColor: '#ff758c' }]
+                },
+                options: { responsive: true }
+            });
+
+            const ctxCompletion = document.getElementById('completionDonutChart').getContext('2d');
+            new Chart(ctxCompletion, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Done', 'In Progress', 'Todo'],
+                    datasets: [{
+                        data: [60, 25, 15],
+                        backgroundColor: ['#ff758c', '#ff7eb3', '#ffeef2']
+                    }]
+                },
+                options: { responsive: true }
+            });
+
+            renderTasks();
+        };
+    </script>
+</body>
+</html>
